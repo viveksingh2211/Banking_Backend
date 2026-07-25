@@ -1,0 +1,172 @@
+### Banking API — full endpoint walkthrough
+### Use with the VS Code "REST Client" extension (or import into Postman).
+### Run top-to-bottom: log in first, paste tokens into the variables below.
+
+@baseUrl = http://localhost:5000/api
+@customerToken = PASTE_CUSTOMER_TOKEN_HERE
+@adminToken = PASTE_ADMIN_TOKEN_HERE
+
+### ─────────────── Health ───────────────
+
+### 0. Health check
+GET {{baseUrl}}/health
+
+### ─────────────── Auth ───────────────
+
+### 1. Register a new customer (returns token + auto-created account)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Charlie Rao",
+  "email": "charlie@vault.local",
+  "password": "Passw0rd123",
+  "phone": "+919000000004"
+}
+
+### 2. Login as seeded customer (alice)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@vault.local",
+  "password": "Passw0rd123"
+}
+
+### 3. Login as admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@vault.local",
+  "password": "Passw0rd123"
+}
+
+### 4. Who am I (requires token)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{customerToken}}
+
+### ─────────────── Profile ───────────────
+
+### 5. Get profile
+GET {{baseUrl}}/users/profile
+Authorization: Bearer {{customerToken}}
+
+### 6. Update profile
+PUT {{baseUrl}}/users/profile
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "Alice K. Kumar",
+  "phone": "+919111111111"
+}
+
+### 7. Change password
+PUT {{baseUrl}}/users/change-password
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Passw0rd123",
+  "newPassword": "NewPassw0rd456"
+}
+
+### ─────────────── Accounts ───────────────
+
+### 8. My accounts
+GET {{baseUrl}}/accounts
+Authorization: Bearer {{customerToken}}
+
+### 9. Balance for account id 1 (404 if not yours — ownership enforced)
+GET {{baseUrl}}/accounts/1/balance
+Authorization: Bearer {{customerToken}}
+
+### ─────────────── Beneficiaries ───────────────
+
+### 10. List beneficiaries
+GET {{baseUrl}}/beneficiaries
+Authorization: Bearer {{customerToken}}
+
+### 11. Add a beneficiary
+POST {{baseUrl}}/beneficiaries
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "Daniel Cross",
+  "accountNumber": "12345678901",
+  "bankName": "Union Federal",
+  "ifsc": "UNFB0004321",
+  "nickname": "Dan"
+}
+
+### 12. Update beneficiary id 1
+PUT {{baseUrl}}/beneficiaries/1
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "nickname": "Bobby"
+}
+
+### 13. Delete beneficiary id 2
+DELETE {{baseUrl}}/beneficiaries/2
+Authorization: Bearer {{customerToken}}
+
+### ─────────────── Transfers ───────────────
+
+### 14. Transfer to beneficiary (THE ACID endpoint)
+POST {{baseUrl}}/transactions/transfer
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "beneficiaryId": 1,
+  "amount": 500.00,
+  "description": "Lunch money"
+}
+
+### 15. Transfer that must FAIL — insufficient funds
+POST {{baseUrl}}/transactions/transfer
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "beneficiaryId": 1,
+  "amount": 99999999,
+  "description": "Should be rejected"
+}
+
+### ─────────────── Transaction history ───────────────
+
+### 16. My transactions (paginated + filters)
+GET {{baseUrl}}/transactions?page=1&limit=10&type=TRANSFER&status=SUCCESS
+Authorization: Bearer {{customerToken}}
+
+### 17. Date-range filter
+GET {{baseUrl}}/transactions?from=2026-07-01&to=2026-07-31
+Authorization: Bearer {{customerToken}}
+
+### ─────────────── Admin ───────────────
+
+### 18. All customers (admin only — 403 with a customer token)
+GET {{baseUrl}}/admin/customers
+Authorization: Bearer {{adminToken}}
+
+### 19. One customer with account + beneficiaries
+GET {{baseUrl}}/admin/customers/2
+Authorization: Bearer {{adminToken}}
+
+### 20. Platform-wide transactions
+GET {{baseUrl}}/admin/transactions?page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+### 21. Deactivate a customer (also freezes their account)
+PATCH {{baseUrl}}/admin/customers/2/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
